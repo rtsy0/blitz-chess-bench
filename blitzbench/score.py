@@ -7,6 +7,16 @@ import re
 import chess
 
 
+def _close(text: str):
+    """Read JSON that is complete except for up to two closing brackets at the very end."""
+    for end in ("}", "}}"):
+        try:
+            return json.loads(text.rstrip().removesuffix("```").rstrip() + end)
+        except ValueError:
+            continue
+    return None
+
+
 def parse_reply(text: str, boards: int = 1) -> dict | None:
     """The last JSON object in the reply that answers the question: a "moves" list, or one entry per board."""
     wanted = (lambda o: isinstance(o.get("moves"), list)) if boards == 1 else (lambda o: isinstance(o.get("A"), dict))
@@ -15,7 +25,7 @@ def parse_reply(text: str, boards: int = 1) -> dict | None:
         try:
             obj, _ = dec.raw_decode(text[m.start():])
         except ValueError:
-            continue
+            obj = _close(text[m.start():])
         if isinstance(obj, dict) and wanted(obj):
             found = obj
     return found

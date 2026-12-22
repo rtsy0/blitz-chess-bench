@@ -148,3 +148,13 @@ def test_right_moves_in_other_notations_count(moves):
 def test_wrong_moves_do_not(moves, right):
     r = S.score(tricky(), json.dumps(dict(moves=moves)))
     assert r["correct_prefix"] == right and not r["exact"] and r["move_match"] < 1
+
+
+def test_missing_closing_brackets_at_the_very_end_are_forgiven():
+    from blitzbench.score import parse_reply
+    full = '{"A": {"moves": ["e2e4"], "final_position": "8/8"}, "B": {"moves": ["d2d4"], "final_position": "8/8"}}'
+    assert parse_reply("Here: " + full[:-1], 4) == parse_reply(full, 4)
+    assert parse_reply('{"moves": ["e2e4", "e7e5"]', 1) == {"moves": ["e2e4", "e7e5"]}
+    # Not a repair kit: a broken middle or a list cut off mid-move stays unreadable.
+    assert parse_reply('{"moves": ["e2e4" "e7e5"], "final_position": "8/8"', 1) is None
+    assert parse_reply('{"moves": ["e2e4", "e7', 1) is None

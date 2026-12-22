@@ -4,8 +4,8 @@
     python -m blitzbench.run test --condition no_video
     python -m blitzbench.run dev --models claude-haiku-5-5
 
-Safe to stop and restart: finished answers are kept and skipped. The run pauses when the
-5-hour allowance is nearly used and stops for good at --weekly-ceiling.
+Safe to stop and restart: finished answers are kept and skipped. The run never pauses. It stops
+at --weekly-ceiling, or when the plan refuses a call because an allowance is used up.
 """
 from __future__ import annotations
 
@@ -35,34 +35,35 @@ class Stop(Exception):
 class Allowance:
     """Tracks plan usage as reported with every call."""
 
-    def __init__(self, weekly: float, five_hour: float):
-        self.weekly, self.five_hour, self.lock = weekly, five_hour, threading.Lock()
+    def __init__(self, weekly: float):
+        self.weekly, self.lock = weekly, threading.Lock()
         self.seen: dict = {}
-        self.stopped = False
+        self.stopped = ""
 
     def update(self, info: dict) -> None:
         with self.lock:
             for k, v in (info.get("unifiedWindows") or {}).items():
-                self.seen[k] = v
+                old = self.seen.get(k) or {}
+                # Calls finish out of order, so an older, lower reading must not replace a newer one.
+                if (v.get("resetsAt", 0), v.get("utilization") or 0) >= (old.get("resetsAt", 0), old.get("utilization") or 0):
+                    self.seen[k] = v
             if self.used("seven_day") >= self.weekly:
-                self.stopped = True
+                self.stopped = f"weekly allowance reached {self.used('seven_day'):.0%}"
+            elif info.get("status") == "rejected":
+                self.stopped = f"the plan refused a call ({info.get('rateLimitType')} allowance used up)"
 
     def used(self, window: str) -> float:
         w = self.seen.get(window) or {}
         return 0.0 if w.get("resetsAt", 0) < time.time() else w.get("utilization") or 0.0
 
-    def wait(self) -> None:
-        while not self.stopped and self.used("five_hour") >= self.five_hour:
-            left = self.seen["five_hour"]["resetsAt"] - time.time()
-            print(f"  5-hour allowance at {self.used('five_hour'):.0%}; waiting {left / 60:.0f} min", flush=True)
-            time.sleep(min(max(left + 20, 20), 600))
+    def check(self) -> None:
         if self.stopped:
             raise Stop
 
 
 def call(model: str, effort: str, blocks: list[dict], timeout: int = 1800) -> dict:
     """One request with no tools, no project files and no saved session."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "ANTHROPIC", "AI_AGENT"))}
+    env = {k: v for k, v in os.environ.items() if k == "CLAUDE_CONFIG_DIR" or not k.startswith(("CLAUDE", "ANTHROPIC", "AI_AGENT"))}
     cmd = ["claude", "-p", "--model", model, "--effort", effort, "--tools", "", "--system-prompt", SYSTEM, "--input-format", "stream-json",
            "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence"]
     msg = json.dumps(dict(type="user", message=dict(role="user", content=blocks))) + "\n"
@@ -90,7 +91,7 @@ def attempt(clip: dict, model: str, effort: str, condition: str, allowance: Allo
     assert n_images <= MAX_IMAGES
     label = f"{clip['id']} {model} {condition}"
     for tries in range(6):
-        allowance.wait()
+        allowance.check()
         start = time.time()
         try:
             r = call(model, effort, blocks)
@@ -103,10 +104,13 @@ def attempt(clip: dict, model: str, effort: str, condition: str, allowance: Allo
         if not res or res.get("is_error"):
             why = (res or {}).get("result") or r["stderr"]
             print(f"  {label}: failed ({str(why)[:160]!r})", flush=True)
+            allowance.check()
             time.sleep(30 * (tries + 1))
             continue
         u = res["usage"]
         tokens_in = u["input_tokens"] + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
+        if res.get("num_turns", 1) > 1:   # Claude Code sent the request again to let the model carry on
+            raise RuntimeError(f"{label}: no answer within the output token limit, so this clip has no result")
         images = expected_image_tokens(clip, n_images)
         if not images <= tokens_in <= images + OVERHEAD:
             raise RuntimeError(f"{label}: {tokens_in} input tokens, expected about {images}. Frames were dropped or resized.")
@@ -143,7 +147,6 @@ def main() -> None:
     ap.add_argument("--games", nargs="+", help="only these games, such as test-01")
     ap.add_argument("--parallel", type=int, default=6)
     ap.add_argument("--weekly-ceiling", type=float, default=0.77)
-    ap.add_argument("--five-hour-ceiling", type=float, default=0.85)
     a = ap.parse_args()
     clips = [c for c in balanced(load_clips(a.split)) if not a.games or c["game"] in a.games]
     out = ROOT / "results" / a.split / f"{a.condition}-{a.effort}"
@@ -151,7 +154,7 @@ def main() -> None:
     done = {(r["clip"], r["model"]) for f in out.glob("*.jsonl") for r in map(json.loads, f.open())}
     todo = [(c, m) for c in clips for m in a.models if (c["id"], m) not in done]
     print(f"{len(todo)} calls to make, {len(done)} already done", flush=True)
-    allowance, lock, bad = Allowance(a.weekly_ceiling, a.five_hour_ceiling), threading.Lock(), []
+    allowance, lock, bad = Allowance(a.weekly_ceiling), threading.Lock(), []
 
     def one(job):
         c, m = job
@@ -173,7 +176,7 @@ def main() -> None:
     with ThreadPoolExecutor(a.parallel) as pool:
         list(pool.map(one, todo))
     if allowance.stopped:
-        print(f"STOPPED: weekly allowance reached {allowance.used('seven_day'):.0%}")
+        print(f"STOPPED: {allowance.stopped}. Run the same command again to continue.")
     print(f"finished with {len(bad)} problems", *bad, sep="\n  ")
 
 
