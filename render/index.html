@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/render/node_modules/three/build/three.module.js","three/addons/":"/render/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import { rng } from './common.js';
+let clip, parts, ctx, noise;
+// Each board gets its own copy of the renderer (the query string makes a fresh module), then all are combined.
+window.setupClip = async c => {
+  clip = c; const out = document.getElementById('c'); out.width = c.width; out.height = c.height; ctx = out.getContext('2d', { willReadFrequently: true });
+  const split = c.boards.length > 1, w = split ? c.width / 2 : c.width, h = split ? c.height / 2 : c.height;
+  parts = [];
+  for (const [i, b] of c.boards.entries()) {
+    const mod = await import(`./board${c.track}.js?board=${i}`), canvas = document.createElement('canvas');
+    await mod.setup({ ...b, width: w, height: h, reach: c.reach }, canvas); parts.push({ mod, canvas, x: split ? (i % 2) * w : 0, y: split ? Math.floor(i / 2) * h : 0, w, h });
+  }
+};
+window.frame = t => {
+  const fx = clip.effects ?? {};
+  ctx.filter = fx.dim ? `brightness(${fx.dim}) saturate(.7)` : 'none';
+  for (const p of parts) { p.mod.render(t); ctx.drawImage(p.canvas, p.x, p.y); }
+  ctx.filter = 'none';
+  if (fx.noise) { // sensor noise, different in every frame but the same on every render
+    const im = ctx.getImageData(0, 0, clip.width, clip.height), d = im.data, r = rng(Math.round(t * 1000) + 77);
+    for (let i = 0; i < d.length; i += 4) { const n = (r() + r() + r() - 1.5) * 2 * fx.noise; d[i] += n; d[i + 1] += n; d[i + 2] += n * 1.2; }
+    ctx.putImageData(im, 0, 0);
+  }
+  if (parts.length > 1) { ctx.fillStyle = '#000'; ctx.fillRect(clip.width / 2 - 1, 0, 2, clip.height); ctx.fillRect(0, clip.height / 2 - 1, clip.width, 2);
+    ctx.font = '700 13px "DejaVu Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    parts.forEach((p, i) => { ctx.fillStyle = '#000'; ctx.fillRect(p.x + 4, p.y + 4, 18, 18); ctx.fillStyle = '#fff'; ctx.fillText('ABCD'[i], p.x + 13, p.y + 14); }); }
+  return document.getElementById('c').toDataURL('image/png').split(',')[1];
+};
+window.visibility = t => parts.map(p => p.mod.visibility(t));
+window.ready = true;
+</script>

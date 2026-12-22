@@ -1,0 +1,11 @@
+{
+  "name": "blitz-chess-bench-render",
+  "private": true,
+  "description": "Draws the benchmark's chess clips in 2D and 3D",
+  "license": "MIT",
+  "dependencies": {
+    "@webxr-input-profiles/assets": "^1.0.20",
+    "playwright-core": "^1.66.1",
+    "three": "^0.188.0"
+  }
+}

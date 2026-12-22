@@ -1,0 +1,181 @@
+"""Run models on a clip set through the Claude Code command line.
+
+    python -m blitzbench.run test                              # every model, every clip
+    python -m blitzbench.run test --condition no_video
+    python -m blitzbench.run dev --models claude-haiku-5-5
+
+Safe to stop and restart: finished answers are kept and skipped. The run pauses when the
+5-hour allowance is nearly used and stops for good at --weekly-ceiling.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import tempfile
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from .build import ROOT, frames_dir
+from .models import MODELS, cost
+from .prompt import CONDITIONS, SYSTEM, content, expected_image_tokens
+from .timeline import MAX_FRAMES
+
+MAX_IMAGES = MAX_FRAMES
+OVERHEAD = 6_000        # most tokens the prompt, labels and Claude Code's own text can add on top of the frames
+
+
+class Stop(Exception):
+    pass
+
+
+class Allowance:
+    """Tracks plan usage as reported with every call."""
+
+    def __init__(self, weekly: float, five_hour: float):
+        self.weekly, self.five_hour, self.lock = weekly, five_hour, threading.Lock()
+        self.seen: dict = {}
+        self.stopped = False
+
+    def update(self, info: dict) -> None:
+        with self.lock:
+            for k, v in (info.get("unifiedWindows") or {}).items():
+                self.seen[k] = v
+            if self.used("seven_day") >= self.weekly:
+                self.stopped = True
+
+    def used(self, window: str) -> float:
+        w = self.seen.get(window) or {}
+        return 0.0 if w.get("resetsAt", 0) < time.time() else w.get("utilization") or 0.0
+
+    def wait(self) -> None:
+        while not self.stopped and self.used("five_hour") >= self.five_hour:
+            left = self.seen["five_hour"]["resetsAt"] - time.time()
+            print(f"  5-hour allowance at {self.used('five_hour'):.0%}; waiting {left / 60:.0f} min", flush=True)
+            time.sleep(min(max(left + 20, 20), 600))
+        if self.stopped:
+            raise Stop
+
+
+def call(model: str, effort: str, blocks: list[dict], timeout: int = 1800) -> dict:
+    """One request with no tools, no project files and no saved session."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "ANTHROPIC", "AI_AGENT"))}
+    cmd = ["claude", "-p", "--model", model, "--effort", effort, "--tools", "", "--system-prompt", SYSTEM, "--input-format", "stream-json",
+           "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence"]
+    msg = json.dumps(dict(type="user", message=dict(role="user", content=blocks))) + "\n"
+    with tempfile.TemporaryDirectory(prefix="blitz-") as cwd:
+        p = subprocess.run(cmd, input=msg, text=True, capture_output=True, cwd=cwd, env=env, timeout=timeout)
+    out = dict(limits=None, result=None, served=set(), stderr=p.stderr[-500:])
+    for line in p.stdout.splitlines():
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        if d.get("type") == "rate_limit_event":
+            out["limits"] = d["rate_limit_info"]
+        elif d.get("type") == "assistant":
+            out["served"].add(d["message"].get("model"))
+        elif d.get("type") == "result":
+            out["result"] = d
+    return out
+
+
+def attempt(clip: dict, model: str, effort: str, condition: str, allowance: Allowance) -> dict | None:
+    frames = sorted(frames_dir(clip).glob("*.jpg"))
+    blocks = content(clip, frames, condition)
+    n_images = sum(b["type"] == "image" for b in blocks)
+    assert n_images <= MAX_IMAGES
+    label = f"{clip['id']} {model} {condition}"
+    for tries in range(6):
+        allowance.wait()
+        start = time.time()
+        try:
+            r = call(model, effort, blocks)
+        except subprocess.TimeoutExpired:
+            print(f"  {label}: timed out", flush=True)
+            continue
+        if r["limits"]:
+            allowance.update(r["limits"])
+        res = r["result"]
+        if not res or res.get("is_error"):
+            why = (res or {}).get("result") or r["stderr"]
+            print(f"  {label}: failed ({str(why)[:160]!r})", flush=True)
+            time.sleep(30 * (tries + 1))
+            continue
+        u = res["usage"]
+        tokens_in = u["input_tokens"] + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
+        images = expected_image_tokens(clip, n_images)
+        if not images <= tokens_in <= images + OVERHEAD:
+            raise RuntimeError(f"{label}: {tokens_in} input tokens, expected about {images}. Frames were dropped or resized.")
+        served = {m for m in r["served"] if m != "<synthetic>"}
+        if served != {model}:
+            raise RuntimeError(f"{label}: answered by {served}")
+        return dict(clip=clip["id"], model=model, effort=effort, condition=condition, reply=res.get("result") or "", stop_reason=res.get("stop_reason"),
+                    images=n_images, input_tokens=tokens_in, output_tokens=u["output_tokens"], thinking_tokens=(u.get("output_tokens_details") or {}).get("thinking_tokens"),
+                    cost_usd=round(cost(model, tokens_in, u["output_tokens"]), 6), seconds=round(time.time() - start, 1), at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    print(f"  {label}: gave up", flush=True)
+    return None
+
+
+def load_clips(split: str) -> list[dict]:
+    return [json.loads(l) for l in (ROOT / "data" / split / "clips.jsonl").open()]
+
+
+def balanced(clips: list[dict]) -> list[dict]:
+    """Order games so that stopping early still leaves a mix of all levels."""
+    seen, rank = {}, {}
+    for c in clips:
+        if c["game"] not in rank:
+            rank[c["game"]] = (seen.setdefault(c["level"], 0), c["level"])
+            seen[c["level"]] += 1
+    return sorted(clips, key=lambda c: (rank[c["game"]], c["track"]))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("split")
+    ap.add_argument("--models", nargs="+", default=list(MODELS), choices=list(MODELS))
+    ap.add_argument("--condition", default="video", choices=CONDITIONS)
+    ap.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
+    ap.add_argument("--games", nargs="+", help="only these games, such as test-01")
+    ap.add_argument("--parallel", type=int, default=6)
+    ap.add_argument("--weekly-ceiling", type=float, default=0.77)
+    ap.add_argument("--five-hour-ceiling", type=float, default=0.85)
+    a = ap.parse_args()
+    clips = [c for c in balanced(load_clips(a.split)) if not a.games or c["game"] in a.games]
+    out = ROOT / "results" / a.split / f"{a.condition}-{a.effort}"
+    out.mkdir(parents=True, exist_ok=True)
+    done = {(r["clip"], r["model"]) for f in out.glob("*.jsonl") for r in map(json.loads, f.open())}
+    todo = [(c, m) for c in clips for m in a.models if (c["id"], m) not in done]
+    print(f"{len(todo)} calls to make, {len(done)} already done", flush=True)
+    allowance, lock, bad = Allowance(a.weekly_ceiling, a.five_hour_ceiling), threading.Lock(), []
+
+    def one(job):
+        c, m = job
+        try:
+            r = attempt(c, m, a.effort, a.condition, allowance)
+        except Stop:
+            return
+        except Exception as e:
+            bad.append(str(e))
+            print("  ERROR", e, flush=True)
+            return
+        if r is None:
+            return bad.append(f"{c['id']} {m}")
+        with lock, (out / f"{m}.jsonl").open("a") as f:
+            f.write(json.dumps(r) + "\n")
+        s = allowance.used
+        print(f"{r['clip']} {m} in={r['input_tokens']} out={r['output_tokens']} ${r['cost_usd']:.3f} {r['seconds']}s | week {s('seven_day'):.0%} 5h {s('five_hour'):.0%}", flush=True)
+
+    with ThreadPoolExecutor(a.parallel) as pool:
+        list(pool.map(one, todo))
+    if allowance.stopped:
+        print(f"STOPPED: weekly allowance reached {allowance.used('seven_day'):.0%}")
+    print(f"finished with {len(bad)} problems", *bad, sep="\n  ")
+
+
+if __name__ == "__main__":
+    main()

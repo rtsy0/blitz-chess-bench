@@ -1,0 +1,6 @@
+chess==2.0.0
+imageio-ffmpeg
+matplotlib
+numpy
+pillow
+pytest
