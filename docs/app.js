@@ -8,7 +8,7 @@ const usdTick = x => `$${x >= 1 ? x : +x.toPrecision(2)}`;
 const usd = x => x >= 10 ? `$${x.toFixed(0)}` : x >= .1 ? `$${x.toFixed(2)}` : `$${x.toFixed(3)}`;
 const kilo = x => x >= 9950 ? `${Math.round(x / 1000)}k` : x >= 1000 ? `${(x / 1000).toFixed(1)}k` : `${Math.round(x)}`;
 const clock = s => s < 90 ? `${Math.round(s)}s` : `${(s / 60).toFixed(1)}m`;
-const ORDER = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-haiku-5-5"];
+const ORDER = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-haiku-5-5", "gemini-helium"];
 const color = id => `var(--m${ORDER.indexOf(id)})`;
 const S = { track: "both", hidden: new Set(), noEffort: new Set(), log: { cost: true, time: true }, best: { cost: false, time: false }, sort: ["score", -1], hot: null };
 let D, name = {};

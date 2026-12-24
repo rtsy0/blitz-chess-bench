@@ -1,9 +1,10 @@
-"""Run Gemini models on a clip set through the Gemini API. Needs GEMINI_API_KEY in the environment.
+"""Run Gemini models on a clip set through OpenRouter. Needs OPENROUTER_API_KEY in the environment.
 
-    python -m blitzbench.gemini test --effort low
-    python -m blitzbench.gemini test --effort high --models gemini-helium --budget 20
+    python -m blitzbench.openrouter test --effort low
+    python -m blitzbench.openrouter test --effort high --models gemini-helium --budget 20
 
-The models get the same frames, words and output limit as the Claude models, and no tools.
+The models get the same frames and words as the Claude models, and no tools. Every call goes to the same
+Google endpoint. Costs are worked out at the standard price; `billed_usd` is what was really paid.
 Safe to stop and restart: finished answers are kept and skipped.
 """
 from __future__ import annotations
@@ -20,64 +21,74 @@ from concurrent.futures import ThreadPoolExecutor
 from .build import ROOT, frames_dir
 from .models import GEMINI, cost
 from .prompt import SYSTEM, content
-from .run import MAX_OUTPUT, balanced, load_clips
+from .run import balanced, load_clips
 
-URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:streamGenerateContent?alt=sse"
+URL = "https://openrouter.ai/api/v1/chat/completions"
+PROVIDER = "google-ai-studio/flex"      # Google's half-price tier: same models, but calls may wait longer
+LARGE = "google-vertex/global"            # takes requests over the 20 MB limit of the endpoint above, at the standard price
+LARGE_BYTES = 19_900_000
+TOKENS_PER_FRAME = 1000      # Gemini counts a little over this for each frame, so fewer means frames went missing
 
 
 class Refused(Exception):
-    """The API will not accept calls: bad key, no billing, or a used-up quota."""
+    """The API will not accept calls: bad key, or no credits left."""
 
 
-def request_body(blocks: list[dict], effort: str) -> dict:
-    parts = [dict(text=b["text"]) if b["type"] == "text" else dict(inlineData=dict(mimeType=b["source"]["media_type"], data=b["source"]["data"])) for b in blocks]
-    return dict(systemInstruction=dict(parts=[dict(text=SYSTEM)]), contents=[dict(role="user", parts=parts)],
-                generationConfig=dict(maxOutputTokens=MAX_OUTPUT, thinkingConfig=dict(thinkingLevel=effort)))
+def pick_provider(blocks: list[dict]) -> str:
+    return LARGE if sum(len(b["source"]["data"]) for b in blocks if b["type"] == "image") > LARGE_BYTES else PROVIDER
+
+
+def request_body(model: str, blocks: list[dict], effort: str) -> dict:
+    parts = [dict(type="text", text=b["text"]) if b["type"] == "text" else
+             dict(type="image_url", image_url=dict(url=f"data:{b['source']['media_type']};base64,{b['source']['data']}")) for b in blocks]
+    return dict(model=f"google/{model}", messages=[dict(role="system", content=SYSTEM), dict(role="user", content=parts)], max_tokens=GEMINI[model]["max_output"],
+                reasoning=dict(effort=effort), provider=dict(only=[pick_provider(blocks)], allow_fallbacks=False), stream=True, usage=dict(include=True))
 
 
 def read_stream(lines) -> dict:
     """Join a streamed reply into its text, finish reason and final token counts."""
-    out = dict(reply="", stop=None, usage={}, served=set())
+    out = dict(reply="", stop=None, usage={}, served="")
     for line in lines:
-        if not line.startswith("data:"):
+        if not line.startswith("data:") or line[5:].strip() == "[DONE]":
             continue
         d = json.loads(line[5:])
-        if "error" in d:
+        if d.get("error"):
             raise ConnectionError(str(d["error"].get("message"))[:200])
-        out["usage"] = d.get("usageMetadata") or out["usage"]
-        if d.get("modelVersion"):
-            out["served"].add(d["modelVersion"])
-        for c in d.get("candidates", []):
-            out["stop"] = c.get("finishReason") or out["stop"]
-            out["reply"] += "".join(p.get("text", "") for p in (c.get("content") or {}).get("parts", []) if not p.get("thought"))
+        out["usage"] = d.get("usage") or out["usage"]
+        out["served"] = d.get("model") or out["served"]
+        for c in d.get("choices", []):
+            out["stop"] = c.get("finish_reason") or out["stop"]
+            out["reply"] += (c.get("delta") or {}).get("content") or ""
+    if not out["stop"] or not out["usage"]:
+        raise ConnectionError("the reply was cut short")
     return out
 
 
-def as_row(r: dict, n_images: int) -> dict:
+def as_row(r: dict, model: str, n_images: int) -> dict:
     """Check that every frame was counted, and turn a reply into the fields every result has."""
     u = r["usage"]
-    images = sum(d.get("tokenCount", 0) for d in u.get("promptTokensDetails", []) if d.get("modality") == "IMAGE")
-    if n_images and (images < 60 * n_images or images % n_images):
-        raise RuntimeError(f"{images} image tokens for {n_images} frames. Frames were dropped.")
-    if r["stop"] not in ("STOP", "MAX_TOKENS"):
+    if u["prompt_tokens"] < TOKENS_PER_FRAME * n_images:
+        raise RuntimeError(f"{u['prompt_tokens']} input tokens for {n_images} frames. Frames were dropped.")
+    if not r["served"].startswith(f"google/{model}"):
+        raise RuntimeError(f"answered by {r['served']}")
+    if r["stop"] not in ("stop", "length"):
         raise RuntimeError(f"stopped with {r['stop']}")
-    cut = r["stop"] == "MAX_TOKENS"
-    return dict(reply=r["reply"], stop_reason="max_tokens" if cut else "end_turn", images=n_images, input_tokens=u["promptTokenCount"], image_tokens=images,
-                output_tokens=u.get("candidatesTokenCount", 0) + u.get("thoughtsTokenCount", 0), output_limit=MAX_OUTPUT)
+    return dict(reply=r["reply"], stop_reason="max_tokens" if r["stop"] == "length" else "end_turn", images=n_images, input_tokens=u["prompt_tokens"],
+                output_tokens=u["completion_tokens"], output_limit=GEMINI[model]["max_output"], billed_usd=u.get("cost"))
 
 
 def call(model: str, effort: str, blocks: list[dict], timeout: int = 900) -> dict:
-    req = urllib.request.Request(URL.format(model), json.dumps(request_body(blocks, effort)).encode(),
-                                 {"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+    req = urllib.request.Request(URL, json.dumps(request_body(model, blocks, effort)).encode(),
+                                 {"Content-Type": "application/json", "Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as f:   # the timeout is for silence, not for the whole reply
             return read_stream(l.decode() for l in f)
     except urllib.error.HTTPError as e:
         try:
-            why = json.loads(e.read())["error"]["message"][:300]
-        except (ValueError, KeyError):
+            why = str(json.loads(e.read())["error"]["message"])[:300]
+        except (ValueError, KeyError, TypeError):
             why = ""
-        if e.code in (400, 401, 403, 404) or (e.code == 429 and "per day" in why.lower()):
+        if e.code in (400, 401, 402, 403, 404, 413):
             raise Refused(f"{e.code} {why}") from None
         raise ConnectionError(f"{e.code} {why}") from None
 
@@ -90,12 +101,12 @@ def attempt(clip: dict, model: str, effort: str, stop: threading.Event) -> dict 
             return None
         start = time.time()
         try:
-            row = as_row(call(model, effort, blocks), n)
+            row = as_row(call(model, effort, blocks), model, n)
         except (ConnectionError, TimeoutError, urllib.error.URLError) as e:
             print(f"  {clip['id']} {model}: {e}", flush=True)
             stop.wait(min(300, 15 * 2 ** tries))
             continue
-        return dict(clip=clip["id"], model=model, effort=effort, condition="video", **row, cost_usd=round(cost(model, row["input_tokens"], row["output_tokens"]), 6),
+        return dict(clip=clip["id"], model=model, effort=effort, condition="video", provider=pick_provider(blocks), **row, cost_usd=round(cost(model, row["input_tokens"], row["output_tokens"]), 6),
                     seconds=round(time.time() - start, 1), at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
     return None
 
@@ -107,10 +118,10 @@ def main() -> None:
     ap.add_argument("--effort", default="medium", choices=["minimal", "low", "medium", "high", "xhigh"])
     ap.add_argument("--games", nargs="+")
     ap.add_argument("--parallel", type=int, default=6)
-    ap.add_argument("--budget", type=float, default=150, help="stop once all saved Gemini answers together cost this many dollars")
+    ap.add_argument("--budget", type=float, default=150, help="stop once all saved Gemini answers together cost this many dollars at the standard price")
     a = ap.parse_args()
-    if not os.environ.get("GEMINI_API_KEY"):
-        raise SystemExit("Set GEMINI_API_KEY first.")
+    if not os.environ.get("OPENROUTER_API_KEY"):
+        raise SystemExit("Set OPENROUTER_API_KEY first.")
     base = ROOT / "results" / a.split
     out = base / f"video-{a.effort}"
     out.mkdir(parents=True, exist_ok=True)

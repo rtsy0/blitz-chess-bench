@@ -13,10 +13,10 @@ MODELS = {
 }
 
 
-# Prices: https://ai.google.dev/gemini-api/docs/pricing (checked 2026-12-24).
+# Run through OpenRouter, which stopped both at 65,536 output tokens, whatever limit was asked for. Prices: https://ai.google.dev/gemini-api/docs/pricing (checked 2026-12-24).
 GEMINI = {
-    "gemini-helium": dict(name="Gemini Helium", input=1.50, output=7.50, efforts=("minimal", "low", "medium", "high", "xhigh")),
-    "gemini-4-hydrogen": dict(name="Gemini Hydrogen", input=1.50, output=7.50, efforts=("low", "medium", "high", "xhigh")),
+    "gemini-helium": dict(name="Gemini Helium", input=1.50, output=7.50, max_output=65_536, efforts=("minimal", "low", "medium", "high", "xhigh")),
+    "gemini-4-hydrogen": dict(name="Gemini Hydrogen", input=1.50, output=7.50, max_output=65_536, efforts=("low", "medium", "high", "xhigh")),
 }
 
 

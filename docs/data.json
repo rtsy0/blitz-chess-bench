@@ -1,6 +1,5 @@
 {
  "pending": [
-  "high",
   "xhigh",
   "max"
  ],
@@ -21,38 +20,35 @@
  "models": [
   {
    "id": "claude-fable-5-1",
-   "name": "Fable 5.1",
-   "released": "2026-09-01"
+   "name": "Fable 5.1"
   },
   {
    "id": "claude-opus-5-5",
-   "name": "Opus 5.5",
-   "released": "2026-09-22"
+   "name": "Opus 5.5"
   },
   {
    "id": "claude-sonnet-5-5",
-   "name": "Sonnet 5.5",
-   "released": "2026-09-28"
+   "name": "Sonnet 5.5"
   },
   {
    "id": "claude-haiku-5-5",
-   "name": "Haiku 5.5",
-   "released": "2026-10-07"
+   "name": "Haiku 5.5"
   },
   {
    "id": "claude-fable-5-2",
-   "name": "Fable 5.2",
-   "released": "2026-11-09"
+   "name": "Fable 5.2"
   },
   {
    "id": "claude-opus-5-6",
-   "name": "Opus 5.6",
-   "released": "2026-12-21"
+   "name": "Opus 5.6"
   },
   {
    "id": "claude-sonnet-5-6",
-   "name": "Sonnet 5.6",
-   "released": "2026-12-21"
+   "name": "Sonnet 5.6"
+  },
+  {
+   "id": "gemini-helium",
+   "name": "Gemini Helium"
   }
  ],
  "runs": [
@@ -822,6 +818,390 @@
     "cost": 0.23213,
     "tokens": 14210,
     "seconds": 103.5
+   }
+  },
+  {
+   "model": "gemini-helium",
+   "effort": "medium",
+   "2d": {
+    "score": 0.3647,
+    "range": [
+     0.289,
+     0.4352
+    ],
+    "found": 0.6386,
+    "levels": [
+     0.8583,
+     0.2723,
+     0.1042,
+     0.224
+    ],
+    "perfect": 2,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.33376,
+    "tokens": 24651,
+    "seconds": 96.0
+   },
+   "3d": {
+    "score": 0.3511,
+    "range": [
+     0.1767,
+     0.4839
+    ],
+    "found": 0.5248,
+    "levels": [
+     0.7417,
+     0.5179,
+     0.059,
+     0.0859
+    ],
+    "perfect": 3,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.29288,
+    "tokens": 19146,
+    "seconds": 85.8
+   },
+   "both": {
+    "score": 0.3579,
+    "range": [
+     0.293,
+     0.4244
+    ],
+    "found": 0.5817,
+    "levels": [
+     0.8,
+     0.3951,
+     0.0816,
+     0.1549
+    ],
+    "perfect": 5,
+    "clips": 30,
+    "unanswered": 0,
+    "cost": 0.31332,
+    "tokens": 21898,
+    "seconds": 90.9
+   }
+  },
+  {
+   "model": "claude-opus-5-5",
+   "effort": "high",
+   "2d": {
+    "score": 0.5248,
+    "range": [
+     0.4532,
+     0.583
+    ],
+    "found": 0.6257,
+    "levels": [
+     1.0,
+     0.817,
+     0.0556,
+     0.2266
+    ],
+    "perfect": 5,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.64982,
+    "tokens": 24924,
+    "seconds": 235.2
+   },
+   "3d": {
+    "score": 0.4295,
+    "range": [
+     0.3332,
+     0.5043
+    ],
+    "found": 0.5087,
+    "levels": [
+     0.8917,
+     0.8125,
+     0.0035,
+     0.0104
+    ],
+    "perfect": 5,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.59971,
+    "tokens": 19532,
+    "seconds": 198.4
+   },
+   "both": {
+    "score": 0.4771,
+    "range": [
+     0.423,
+     0.5289
+    ],
+    "found": 0.5672,
+    "levels": [
+     0.9458,
+     0.8147,
+     0.0295,
+     0.1185
+    ],
+    "perfect": 10,
+    "clips": 30,
+    "unanswered": 0,
+    "cost": 0.62476,
+    "tokens": 22228,
+    "seconds": 216.8
+   }
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "effort": "high",
+   "2d": {
+    "score": 0.4415,
+    "range": [
+     0.3409,
+     0.5203
+    ],
+    "found": 0.4724,
+    "levels": [
+     1.0,
+     0.5982,
+     0.0417,
+     0.1263
+    ],
+    "perfect": 4,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.39615,
+    "tokens": 32047,
+    "seconds": 234.2
+   },
+   "3d": {
+    "score": 0.4269,
+    "range": [
+     0.3389,
+     0.5046
+    ],
+    "found": 0.4999,
+    "levels": [
+     1.0,
+     0.692,
+     0.0,
+     0.0156
+    ],
+    "perfect": 5,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.41302,
+    "tokens": 30848,
+    "seconds": 238.9
+   },
+   "both": {
+    "score": 0.4342,
+    "range": [
+     0.3379,
+     0.5069
+    ],
+    "found": 0.4862,
+    "levels": [
+     1.0,
+     0.6451,
+     0.0208,
+     0.071
+    ],
+    "perfect": 9,
+    "clips": 30,
+    "unanswered": 0,
+    "cost": 0.40458,
+    "tokens": 31448,
+    "seconds": 236.5
+   }
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "effort": "high",
+   "2d": {
+    "score": 0.0633,
+    "range": [
+     0.0259,
+     0.1004
+    ],
+    "found": 0.1114,
+    "levels": [
+     0.1333,
+     0.0893,
+     0.0174,
+     0.013
+    ],
+    "perfect": 0,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.01353,
+    "tokens": 19491,
+    "seconds": 90.9
+   },
+   "3d": {
+    "score": 0.0434,
+    "range": [
+     0.0018,
+     0.0949
+    ],
+    "found": 0.0843,
+    "levels": [
+     0.1667,
+     0.0045,
+     0.0,
+     0.0026
+    ],
+    "perfect": 0,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.01036,
+    "tokens": 10254,
+    "seconds": 54.2
+   },
+   "both": {
+    "score": 0.0533,
+    "range": [
+     0.0175,
+     0.0896
+    ],
+    "found": 0.0978,
+    "levels": [
+     0.15,
+     0.0469,
+     0.0087,
+     0.0078
+    ],
+    "perfect": 0,
+    "clips": 30,
+    "unanswered": 0,
+    "cost": 0.01194,
+    "tokens": 14872,
+    "seconds": 72.6
+   }
+  },
+  {
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "2d": {
+    "score": 0.9886,
+    "range": [
+     0.9658,
+     1.0
+    ],
+    "found": 0.9994,
+    "levels": [
+     1.0,
+     1.0,
+     1.0,
+     0.9544
+    ],
+    "perfect": 14,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.23162,
+    "tokens": 4022,
+    "seconds": 31.8
+   },
+   "3d": {
+    "score": 0.931,
+    "range": [
+     0.8112,
+     1.0
+    ],
+    "found": 0.9967,
+    "levels": [
+     1.0,
+     1.0,
+     0.7604,
+     0.9635
+    ],
+    "perfect": 13,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.54659,
+    "tokens": 16884,
+    "seconds": 149.7
+   },
+   "both": {
+    "score": 0.9598,
+    "range": [
+     0.8999,
+     0.9954
+    ],
+    "found": 0.9981,
+    "levels": [
+     1.0,
+     1.0,
+     0.8802,
+     0.959
+    ],
+    "perfect": 27,
+    "clips": 30,
+    "unanswered": 0,
+    "cost": 0.38911,
+    "tokens": 10453,
+    "seconds": 90.8
+   }
+  },
+  {
+   "model": "claude-sonnet-5-6",
+   "effort": "high",
+   "2d": {
+    "score": 0.8516,
+    "range": [
+     0.7184,
+     0.958
+    ],
+    "found": 0.8875,
+    "levels": [
+     1.0,
+     0.8214,
+     0.7049,
+     0.8802
+    ],
+    "perfect": 8,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.28649,
+    "tokens": 21089,
+    "seconds": 136.7
+   },
+   "3d": {
+    "score": 0.6804,
+    "range": [
+     0.5639,
+     0.7942
+    ],
+    "found": 0.725,
+    "levels": [
+     1.0,
+     1.0,
+     0.5278,
+     0.194
+    ],
+    "perfect": 8,
+    "clips": 15,
+    "unanswered": 0,
+    "cost": 0.47327,
+    "tokens": 36880,
+    "seconds": 259.2
+   },
+   "both": {
+    "score": 0.766,
+    "range": [
+     0.6581,
+     0.8647
+    ],
+    "found": 0.8063,
+    "levels": [
+     1.0,
+     0.9107,
+     0.6163,
+     0.5371
+    ],
+    "perfect": 16,
+    "clips": 30,
+    "unanswered": 0,
+    "cost": 0.37988,
+    "tokens": 28984,
+    "seconds": 198.0
    }
   }
  ]

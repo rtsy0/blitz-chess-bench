@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Blitz Chess Bench</title>
-<meta name="description" content="Can an AI model watch a fast chess game and write down every move? Claude models compared by score, cost, time and effort.">
+<meta name="description" content="Can an AI model watch a fast chess game and write down every move? Claude and Gemini models compared by score, cost, time and effort.">
 <meta property="og:title" content="Blitz Chess Bench">
 <meta property="og:description" content="Can an AI model watch a fast chess game and write down every move?">
 <meta property="og:image" content="https://rtsy0.github.io/blitz-chess-bench/samples.jpg">
@@ -46,14 +46,15 @@
           <div><h3>Score</h3><p>The share of moves right before the first mistake. The four levels count equally. A model that runs out of output before answering gets zero for that clip.</p></div>
           <div><h3>Fair to read</h3><p>The videos are drawn from the move list, so the answer key is exact. Every clip comes with a proof that its moves can be recovered from the frames the model sees.</p></div>
           <div><h3>Not a guess</h3><p>With no video, or only the last frame, every model scores close to zero at medium effort. The games are new, so none can be remembered.</p></div>
-          <div><h3>Effort</h3><p>Effort sets how much a model thinks before it answers, from low to max. The Fable models were run at medium only.</p></div>
+          <div><h3>Effort</h3><p>Effort sets how much a model thinks before it answers, from low to max. The Fable and Gemini models were run at medium only.</p></div>
         </div>
         <h3>Keep in mind</h3>
         <ul>
           <li><span id="n-games"></span> games is a small set, and each model answered each clip once. Small gaps between models, or between effort levels, may be chance. Point at a dot to see its 95% range.</li>
           <li>One of the 16 games is left out for every model, because Claude Fable 5.1 never answered its 3D clip within the limits.</li>
           <li>Medium effort was run first, with a limit of 64,000 output tokens. The other levels had 128,000, the most these models allow. One Opus 5.6 clip and one Fable 5.1 clip at medium are second tries.</li>
-          <li>Times were measured with several calls running at once, so treat them as rough.</li>
+          <li>Gemini Helium ran through OpenRouter, with a limit of 65,536 output tokens, on Google’s cheaper flex tier. Its cost is shown at the standard price. The Claude models ran through Claude Code.</li>
+          <li>Times were measured with several calls running at once and through different services, so treat them as rough.</li>
           <li>Claude Opus 5.6, running in Claude Code, built this benchmark and this page. The clips, answer keys and raw replies are public so anyone can check them.</li>
         </ul>
         <p><a href="https://github.com/rtsy0/blitz-chess-bench">Code, clips and every raw reply on GitHub</a></p>

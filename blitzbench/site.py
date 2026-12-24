@@ -11,7 +11,7 @@ import random
 from collections import defaultdict
 
 from .build import ROOT
-from .models import MODELS
+from .models import GEMINI, MODELS
 from .report import by_level_mean, load, mean
 from .timeline import LEVELS
 
@@ -52,7 +52,7 @@ def main() -> None:
         for r in load("test", f"video-{e}"):
             if r["game"] not in SKIPPED:
                 by_model[r["model"]].append(r)
-        for m in MODELS:
+        for m in [*MODELS, *GEMINI]:
             rows = by_model[m]
             if not rows:
                 continue
@@ -63,8 +63,9 @@ def main() -> None:
             runs.append(dict(model=m, effort=e, **{k: entry(v, v) for k, v in t.items()}, both=entry(rows, both_tracks(rows))))
     have = {(r["model"], r["effort"]) for r in runs}
     pending = [e for e in EFFORTS if any((m, e) not in have for m in MODELS if "fable" not in m)]
+    shown = {r["model"] for r in runs}
     data = dict(pending=pending, levels=[v["name"].capitalize() for v in LEVELS.values()], efforts=EFFORTS, games=len(want) // 2,
-                models=[dict(id=m, name=v["name"].replace("Claude ", ""), released=v["released"]) for m, v in MODELS.items()], runs=runs)
+                models=[dict(id=m, name=v["name"].replace("Claude ", "")) for m, v in {**MODELS, **GEMINI}.items() if m in shown], runs=runs)
     (ROOT / "docs" / "data.json").write_text(json.dumps(data, indent=1) + "\n")
     print(f"wrote {len(runs)} settings")
 
