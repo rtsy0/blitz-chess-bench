@@ -28,7 +28,7 @@
   <main id="feed" tabindex="-1">
     <section id="cost" data-tab="Cost vs score"><div class="head"><h2>Cost vs score</h2><div class="ctl"></div></div><div class="plot"></div></section>
     <section id="time" data-tab="Time vs score"><div class="head"><h2>Time per clip vs score</h2><div class="ctl"></div></div><div class="plot"></div></section>
-    <section id="levels" data-tab="Score by level" data-gap><div class="head"><h2>Score by level</h2><p class="sub">Each level is harder in its own way. Left to right in each chart is low to max effort.</p></div><div class="plot grid4"></div></section>
+    <section id="levels" data-tab="Score by level" data-gap><div class="head"><h2>Score by level</h2><p class="sub">Each level is harder in its own way. Left to right in each chart is low to xhigh effort.</p></div><div class="plot grid4"></div></section>
     <section id="tokens" data-tab="Tokens per clip"><div class="head"><h2>Tokens per clip</h2><p class="sub">Output tokens, including thinking</p></div><div class="plot"></div></section>
     <section id="price" data-tab="Cost per clip"><div class="head"><h2>Cost per clip</h2><p class="sub">USD at public API prices</p></div><div class="plot"></div></section>
     <section id="table" class="auto" data-tab="All results" data-gap><div class="head"><h2>All results</h2><button class="link" id="csv">Download CSV</button></div><div class="scroll"><table></table></div></section>
@@ -46,7 +46,7 @@
           <div><h3>Score</h3><p>The share of moves right before the first mistake. The four levels count equally. A model that runs out of output before answering gets zero for that clip.</p></div>
           <div><h3>Fair to read</h3><p>The videos are drawn from the move list, so the answer key is exact. Every clip comes with a proof that its moves can be recovered from the frames the model sees.</p></div>
           <div><h3>Not a guess</h3><p>With no video, or only the last frame, every model scores close to zero at medium effort. The games are new, so none can be remembered.</p></div>
-          <div><h3>Effort</h3><p>Effort sets how much a model thinks before it answers, from low to max. The Fable and Gemini models were run at medium only.</p></div>
+          <div><h3>Effort</h3><p>Effort sets how much a model thinks before it answers. Low, medium, high and xhigh were run; max was not. The Fable and Gemini models were run at medium only.</p></div>
         </div>
         <h3>Keep in mind</h3>
         <ul>
@@ -67,7 +67,7 @@
     <h3>Effort</h3>
     <div id="efforts"></div>
     <p class="note" id="pending" hidden></p>
-    <p class="note">Each line joins one model’s effort levels, from low to max.</p>
+    <p class="note">Each line joins one model’s effort levels, from low to xhigh.</p>
   </aside>
   <footer><span>Design inspired by <a href="https://slopalytics.com/">Slopalytics</a></span><a href="https://github.com/rtsy0/blitz-chess-bench">GitHub</a></footer>
 </div>

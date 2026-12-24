@@ -1,6 +1,6 @@
 "use strict";
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const NS = "http://www.w3.org/2000/svg", SHORT = { low: "L", medium: "M", high: "H", xhigh: "X", max: "Mx" };
+const NS = "http://www.w3.org/2000/svg", SHORT = { low: "L", medium: "M", high: "H", xhigh: "X" };
 const svg = (tag, attrs = {}, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent?.append(e); return e; };
 const el = (tag, props = {}, parent, text) => { const e = document.createElement(tag); for (const k in props) k in e && k !== "style" ? (e[k] = props[k]) : e.setAttribute(k, props[k]); if (text != null) e.textContent = text; parent?.append(e); return e; };
 const pct = x => `${(100 * x).toFixed((x > 0 && x < .1) || (x >= .99 && x < 1) ? 1 : 0)}%`;

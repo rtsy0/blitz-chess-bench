@@ -15,7 +15,7 @@ from .models import GEMINI, MODELS
 from .report import by_level_mean, load, mean
 from .timeline import LEVELS
 
-EFFORTS = ("low", "medium", "high", "xhigh", "max")
+EFFORTS = ("low", "medium", "high", "xhigh")
 SKIPPED = {"test-03"}      # see "Skipped and repeated clips" in the README
 
 
