@@ -149,7 +149,7 @@ def main() -> None:
     ap.add_argument("--effort", default="medium")
     a = ap.parse_args()
     base = ROOT / "results" / a.split
-    rows = complete(load(a.split, f"video-{a.effort}"), MODELS)
+    rows = complete([r for r in load(a.split, f"video-{a.effort}") if r["model"] in MODELS], MODELS)
     if not rows:
         raise SystemExit("No game has been finished by every model yet.")
     table = summary(rows)
