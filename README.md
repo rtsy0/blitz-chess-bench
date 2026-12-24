@@ -9,7 +9,7 @@ Each clip is a silent video of a chess game. The model sees two frames per secon
 ![Sample frames from the four levels, in 2D and 3D](docs/samples.jpg)
 
 <!-- RESULTS -->
-## Results
+## Results at medium effort
 
 ![Scores for each model on 2D and 3D boards](results/test/scores.png)
 
@@ -21,7 +21,7 @@ The score is the share of moves right before the first mistake. These tables cov
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Claude Opus 5.6 | **98.9%** | 97%–100% | 100% | 100% | 100% | 96% | 100% | 14/15 | $0.223 | $0.25 |
 | Claude Sonnet 5.6 | **85.0%** | 74%–96% | 100% | 100% | 56% | 84% | 92% | 10/15 | $0.212 | $0.28 |
-| Claude Fable 5.2 | **73.7%** | 71%–77% | 100% | 97% | 9% | 89% | 82% | 7/15 | $0.820 | $1.17 |
+| Claude Fable 5.2 | **73.7%** | 71%–77% | 100% | 97% | 9% | 89% | 82% | 6/15 | $0.820 | $1.17 |
 | Claude Opus 5.5 | **38.6%** | 23%–53% | 68% | 60% | 4% | 23% | 56% | 3/15 | $0.356 | $1.33 |
 | Claude Sonnet 5.5 | **32.5%** | 15%–47% | 67% | 57% | 1% | 6% | 37% | 3/15 | $0.203 | $1.20 |
 | Claude Fable 5.1 | **26.4%** | 15%–38% | 52% | 50% | 1% | 2% | 49% | 1/15 | $0.871 | $6.70 |
@@ -32,10 +32,10 @@ The score is the share of moves right before the first mistake. These tables cov
 | Model | Score | 95% range | Blitz | Bullet | Scramble | Split screen | Moves found | Perfect clips | Cost per clip | Cost per 100 right moves |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Claude Opus 5.6 | **91.6%** | 80%–99% | 100% | 100% | 76% | 90% | 99% | 11/15 | $0.476 | $0.57 |
-| Claude Sonnet 5.6 | **57.0%** | 53%–60% | 100% | 100% | 9% | 19% | 68% | 8/15 | $0.252 | $0.73 |
-| Claude Fable 5.2 | **53.6%** | 51%–56% | 100% | 99% | 7% | 8% | 58% | 7/15 | $0.839 | $2.95 |
-| Claude Sonnet 5.5 | **32.6%** | 25%–40% | 99% | 30% | 0% | 1% | 35% | 3/15 | $0.225 | $1.72 |
-| Claude Opus 5.5 | **27.7%** | 27%–29% | 100% | 9% | 0% | 1% | 40% | 4/15 | $0.419 | $4.21 |
+| Claude Sonnet 5.6 | **57.0%** | 53%–60% | 100% | 100% | 9% | 19% | 68% | 7/15 | $0.252 | $0.73 |
+| Claude Fable 5.2 | **53.6%** | 51%–56% | 100% | 99% | 7% | 8% | 58% | 6/15 | $0.839 | $2.95 |
+| Claude Sonnet 5.5 | **32.6%** | 25%–40% | 99% | 30% | 0% | 1% | 35% | 2/15 | $0.225 | $1.72 |
+| Claude Opus 5.5 | **27.7%** | 27%–29% | 100% | 9% | 0% | 1% | 40% | 3/15 | $0.419 | $4.21 |
 | Claude Fable 5.1 | **6.7%** | 1%–10% | 25% | 1% | 0% | 1% | 18% | 0/15 | $1.304 | $52.87 |
 | Claude Haiku 5.5 | **1.6%** | 0%–3% | 5% | 1% | 0% | 0% | 4% | 0/15 | $0.007 | $1.05 |
 
@@ -68,6 +68,49 @@ Without the video, or with only the last frame, every model scores close to zero
 - **Two answers in the tables are second tries.** Claude Opus 5.6 went past the output limit on `test-16-3d`, and Claude Fable 5.1 ran out of time (30 minutes) on `test-04-3d`. Their second tries scored 78% and 0%. If the first had counted as zero, Claude Opus 5.6 would score about 5 points lower in 3D and still lead.
 <!-- /RESULTS -->
 
+## Effort levels
+
+Five of the models were also run at other effort levels, which set how much a model thinks before it answers. Max effort was not run.
+
+### 2D boards
+
+| Model | Low | Medium | High | Xhigh |
+|---|---:|---:|---:|---:|
+| Claude Opus 5.6 | 97% | 99% | 99% | 100% |
+| Claude Sonnet 5.6 | 87% | 85% | 85% | 88% |
+| Claude Opus 5.5 | 33% | 39% | 52% | 49% |
+| Claude Sonnet 5.5 | 29% | 32% | 44% | 33% |
+| Claude Haiku 5.5 | 4% | 10% | 6% | 23% |
+
+### 3D boards
+
+| Model | Low | Medium | High | Xhigh |
+|---|---:|---:|---:|---:|
+| Claude Opus 5.6 | 91% | 92% | 93% | 93% |
+| Claude Sonnet 5.6 | 53% | 57% | 68% | 63% |
+| Claude Opus 5.5 | 3% | 28% | 43% | 49% |
+| Claude Sonnet 5.5 | 17% | 33% | 43% | 43% |
+| Claude Haiku 5.5 | 0% | 2% | 4% | 5% |
+
+### Cost per clip, average of 2D and 3D
+
+| Model | Low | Medium | High | Xhigh |
+|---|---:|---:|---:|---:|
+| Claude Opus 5.6 | $0.347 | $0.350 | $0.389 | $0.444 |
+| Claude Sonnet 5.6 | $0.191 | $0.232 | $0.380 | $0.550 |
+| Claude Opus 5.5 | $0.207 | $0.387 | $0.625 | $1.463 |
+| Claude Sonnet 5.5 | $0.157 | $0.214 | $0.405 | $0.780 |
+| Claude Haiku 5.5 | $0.006 | $0.008 | $0.012 | $0.024 |
+
+- **Claude Opus 5.6 needs little effort.** It is within about three points of its best score at low effort.
+- **Claude Opus 5.5 gains most from thinking,** but mostly between low and high. Xhigh costs over twice as much as high and scores about the same.
+- **Some xhigh answers never came.** Claude Opus 5.5 and Claude Sonnet 5.5 each used all 128,000 output tokens before answering on 5 of 30 clips, and Claude Sonnet 5.6 on 2. Those clips score zero, which pulls their xhigh scores down. No model was cut off in the runs at other levels, apart from the medium clips described above.
+- **Small steps between levels may be chance,** because each clip was answered once per level.
+
+## Gemini Helium
+
+At medium effort, Gemini Helium scores **36.5%** in 2D and **35.1%** in 3D, about level with Claude Opus 5.5 and Claude Sonnet 5.5 at medium effort. It costs $0.31 per clip at the standard price. No other effort level was run.
+
 ## The clips
 
 There are 16 games, each in 2D and 3D, so 32 clips and 1,440 moves per track. "Move" here means one move by one side.
@@ -75,7 +118,7 @@ There are 16 games, each in 2D and 3D, so 32 clips and 1,440 moves per track. "M
 | Level | Clips per track | Moves per clip | Time between moves | What makes it hard |
 |---|---:|---:|---:|---|
 | Blitz | 4 | 40 | 1.1–1.3 s | Clean, large board |
-| Bullet | 4 | 56 | 0.6–0.9 s | Small board, fake arrows and circles, two moves can fall between frames |
+| Bullet | 4 | 56 | 0.6–0.9 s | Small board, fake arrows and circles, about one move every frame and a half |
 | Scramble | 4 | 72 | 0.5–0.9 s | Dim, noisy picture, and the board flips or the camera cuts mid-game |
 | Split screen | 4 | 4 × 48 | 0.7–0.9 s | Four separate games at once |
 
@@ -85,23 +128,26 @@ In 2D, Bullet and Scramble look like a streamer's screen, with a face camera and
 
 **The answer key is exact.** The videos are drawn from the move list, so nobody had to label anything.
 
-**Hard does not mean impossible.** Each clip comes with a proof that its moves can be recovered from the frames the model sees. The builder finds frames in which nothing is moving, then checks that exactly one legal sequence of moves connects each one to the next. In 3D, a frame only counts if at least 20% of every piece that moved is visible. A simple program with no AI ([`reference.py`](blitzbench/reference.py)) also reads all 16 of the 2D test clips perfectly. It has help the models do not get: it is told where the board is, which pieces are used and when the board flips, and one of its settings was tuned on these clips. So it shows that the information is in the frames, not how hard the task is. There is no such program for the 3D clips.
+**Hard does not mean impossible.** Each clip comes with a proof that its moves can be recovered from the frames the model sees. The builder finds frames in which nothing is moving, then checks that only one legal sequence of that many moves connects each one to the next. In 3D, a frame only counts if at least 20% of every piece that moved is visible. A simple program with no AI ([`reference.py`](blitzbench/reference.py)) also reads all 16 of the 2D test clips perfectly. It has help the models do not get: it is told where the board is, which pieces are used and when the board flips, and one of its settings was tuned on these clips. So it shows that the information is in the frames, not how hard the task is. There is no such program for the 3D clips.
 
 ## Scoring
 
 - **Score** is the share of moves right before the first mistake. After one wrong move the rest of the game no longer fits the board, so this is the strict measure. On a split screen it is the average of the four games. The four levels count equally.
 - **Moves found** is more forgiving: it compares the two move lists and allows for missing, extra or wrong moves.
 - **Perfect clips** counts clips with every move right.
-- **95% range** comes from resampling clips within each level. With four clips per level it is wide, so do not read much into small gaps between models.
+- **95% range** comes from resampling clips within each level. With only three or four clips per level it understates the real uncertainty, so do not read much into small gaps between models.
 
 Harmless differences in notation, such as `Nf3` for `Ng1f3`, a missing check mark, or a missing closing bracket at the end of the reply, are not counted as mistakes. A reply with no move list scores zero.
 
 ## How the models were run
 
-- All seven Claude models released in the four months before 22 December 2026, at medium effort, with one answer per clip.
+- All seven Claude models released in the four months before 22 December 2026 were run at medium effort. The Opus, Sonnet and Haiku models were also run at low, high and xhigh. Each gave one answer per clip, except for the second tries listed above.
+- **Output limit:** 64,000 tokens at medium effort, which was run first, and 128,000 at the other levels. At low, high and xhigh, a model that reaches the limit before answering scores zero and gets no second try.
+- **The prompt contains a mistake.** It says two moves can happen between one frame and the next, but in these clips at most one move finishes in that time. Every model got the same wording. It may have led some to add moves that were not played.
 - All models got identical frames, prompts and frame times, with no tools.
-- Calls went through the Claude Code command line, which adds a small amount of its own text to each request. Results through the API could differ slightly.
+- Claude calls went through the Claude Code command line, which adds a small amount of its own text to each request. Results through the API could differ slightly.
 - Claude Code silently drops images from long requests, so every clip has at most 96 frames, and the runner checks the token count of every reply to confirm that all frames arrived.
+- Gemini Helium was called through OpenRouter, with a limit of 65,536 output tokens, on Google's cheaper flex tier. One 3D clip, `test-12-3d`, was too large for that service and went through Google's Vertex service instead.
 - Costs are worked out from token counts at public API prices, without caching or batch discounts.
 
 ## Limits

@@ -70,7 +70,7 @@ def summary(rows: list[dict]) -> list[dict]:
                 continue
             spent, right = sum(r["cost_usd"] for r in rs), sum(r["correct_prefix"] for r in rs)
             lo, hi = interval(rs, "prefix")
-            table.append(dict(track=track, model=m, clips=len(rs), **{k: round(by_level_mean(rs, k), 4) for k in METRICS}, prefix_low=round(lo, 4), prefix_high=round(hi, 4),
+            table.append(dict(track=track, model=m, clips=len(rs), perfect=sum(r["exact"] for r in rs), **{k: round(by_level_mean(rs, k), 4) for k in METRICS}, prefix_low=round(lo, 4), prefix_high=round(hi, 4),
                               **{f"prefix_L{l}": round(mean(r["prefix"] for r in rs if r["level"] == l), 4) for l in LEVELS if any(r["level"] == l for r in rs)},
                               moves_right=right, moves_total=sum(r["n_moves"] for r in rs), cost_per_clip=round(spent / len(rs), 4),
                               cost_per_100_right=round(100 * spent / right, 4) if right else None, seconds_per_clip=round(mean(r["seconds"] for r in rs), 1),
@@ -85,7 +85,7 @@ def markdown(table: list[dict], track: str) -> str:
         pct = lambda x: f"{100 * x:.0f}%"
         per = "none right" if t["cost_per_100_right"] is None else f"${t['cost_per_100_right']:.2f}"
         rows.append(f"| {MODELS[t['model']]['name']} | **{100 * t['prefix']:.1f}%** | {pct(t['prefix_low'])}–{pct(t['prefix_high'])} | " + " | ".join(pct(t[f"prefix_L{l}"]) if f"prefix_L{l}" in t else "–" for l in LEVELS)
-                    + f" | {pct(t['move_match'])} | {round(t['exact'] * t['clips'])}/{t['clips']} | ${t['cost_per_clip']:.3f} | {per} |")
+                    + f" | {pct(t['move_match'])} | {t['perfect']}/{t['clips']} | ${t['cost_per_clip']:.3f} | {per} |")
     return "\n".join([head, *rows])
 
 

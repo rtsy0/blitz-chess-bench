@@ -50,9 +50,11 @@
         </div>
         <h3>Keep in mind</h3>
         <ul>
-          <li><span id="n-games"></span> games is a small set, and each model answered each clip once. Small gaps between models, or between effort levels, may be chance. Point at a dot to see its 95% range.</li>
+          <li><span id="n-games"></span> games is a small set, and each model answered each clip once. Small gaps between models, or between effort levels, may be chance. Point at a dot to see its 95% range, which understates the real uncertainty with so few games.</li>
           <li>One of the 16 games is left out for every model, because Claude Fable 5.1 never answered its 3D clip within the limits.</li>
           <li>Medium effort was run first, with a limit of 64,000 output tokens. The other levels had 128,000, the most these models allow. One Opus 5.6 clip and one Fable 5.1 clip at medium are second tries.</li>
+          <li>At xhigh, Opus 5.5 and Sonnet 5.5 each ran out of output on 5 of 30 clips, and Sonnet 5.6 on 2. Those clips count as zero, so more effort can score lower.</li>
+          <li>The prompt wrongly said that two moves can happen between frames. At most one move finishes in that time. Every model got the same wording.</li>
           <li>Gemini Helium ran through OpenRouter, with a limit of 65,536 output tokens, on Google’s cheaper flex tier. Its cost is shown at the standard price. The Claude models ran through Claude Code.</li>
           <li>Times were measured with several calls running at once and through different services, so treat them as rough.</li>
           <li>Claude Opus 5.6, running in Claude Code, built this benchmark and this page. The clips, answer keys and raw replies are public so anyone can check them.</li>
