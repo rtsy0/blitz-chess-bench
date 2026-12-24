@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blitz Chess Bench</title>
+<meta name="description" content="Can an AI model watch a fast chess game and write down every move? Claude models compared by score, cost, time and effort.">
+<meta property="og:title" content="Blitz Chess Bench">
+<meta property="og:description" content="Can an AI model watch a fast chess game and write down every move?">
+<meta property="og:image" content="https://rtsy0.github.io/blitz-chess-bench/samples.jpg">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"dark"}catch{document.documentElement.dataset.theme="dark"}</script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><a href="#cost">blitz<b>chess</b>bench</a></h1>
+    <nav id="tabs" aria-label="Sections"></nav>
+    <div class="actions">
+      <div class="seg" id="track" role="group" aria-label="Board type"></div>
+      <button class="icon" id="theme" aria-label="Switch between dark and light"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg></button>
+    </div>
+  </header>
+  <main id="feed" tabindex="-1">
+    <section id="cost" data-tab="Cost vs score"><div class="head"><h2>Cost vs score</h2><div class="ctl"></div></div><div class="plot"></div></section>
+    <section id="time" data-tab="Time vs score"><div class="head"><h2>Time per clip vs score</h2><div class="ctl"></div></div><div class="plot"></div></section>
+    <section id="levels" data-tab="Score by level" data-gap><div class="head"><h2>Score by level</h2><p class="sub">Each level is harder in its own way. Left to right in each chart is low to max effort.</p></div><div class="plot grid4"></div></section>
+    <section id="tokens" data-tab="Tokens per clip"><div class="head"><h2>Tokens per clip</h2><p class="sub">Output tokens, including thinking</p></div><div class="plot"></div></section>
+    <section id="price" data-tab="Cost per clip"><div class="head"><h2>Cost per clip</h2><p class="sub">USD at public API prices</p></div><div class="plot"></div></section>
+    <section id="table" class="auto" data-tab="All results" data-gap><div class="head"><h2>All results</h2><button class="link" id="csv">Download CSV</button></div><div class="scroll"><table></table></div></section>
+    <section id="about" class="auto" data-tab="How it works">
+      <div class="head"><h2>How it works</h2></div>
+      <div class="prose">
+        <p class="lead">The model gets two frames per second from a silent video of a chess game and must write down every move in order. Each game is shown on a flat 2D board and on a 3D board with hands moving the pieces.</p>
+        <div class="clips">
+          <figure><video controls muted playsinline preload="none" poster="clips/test-01-3d.jpg" src="clips/test-01-3d.mp4"></video><figcaption><b>Blitz</b> 40 moves on a large, clear board</figcaption></figure>
+          <figure><video controls muted playsinline preload="none" poster="clips/test-05-2d.jpg" src="clips/test-05-2d.mp4"></video><figcaption><b>Bullet</b> 56 faster moves on a small board, with fake arrows</figcaption></figure>
+          <figure><video controls muted playsinline preload="none" poster="clips/test-09-2d.jpg" src="clips/test-09-2d.mp4"></video><figcaption><b>Scramble</b> 72 moves, dim and noisy, and the board flips</figcaption></figure>
+          <figure><video controls muted playsinline preload="none" poster="clips/test-16-3d.jpg" src="clips/test-16-3d.mp4"></video><figcaption><b>Split screen</b> Four games of 48 moves at once</figcaption></figure>
+        </div>
+        <div class="cols">
+          <div><h3>Score</h3><p>The share of moves right before the first mistake. The four levels count equally. A model that runs out of output before answering gets zero for that clip.</p></div>
+          <div><h3>Fair to read</h3><p>The videos are drawn from the move list, so the answer key is exact. Every clip comes with a proof that its moves can be recovered from the frames the model sees.</p></div>
+          <div><h3>Not a guess</h3><p>With no video, or only the last frame, every model scores close to zero at medium effort. The games are new, so none can be remembered.</p></div>
+          <div><h3>Effort</h3><p>Effort sets how much a model thinks before it answers, from low to max. The Fable models were run at medium only.</p></div>
+        </div>
+        <h3>Keep in mind</h3>
+        <ul>
+          <li><span id="n-games"></span> games is a small set, and each model answered each clip once. Small gaps between models, or between effort levels, may be chance. Point at a dot to see its 95% range.</li>
+          <li>One of the 16 games is left out for every model, because Claude Fable 5.1 never answered its 3D clip within the limits.</li>
+          <li>Medium effort was run first, with a limit of 64,000 output tokens. The other levels had 128,000, the most these models allow. One Opus 5.6 clip and one Fable 5.1 clip at medium are second tries.</li>
+          <li>Times were measured with several calls running at once, so treat them as rough.</li>
+          <li>Claude Opus 5.6, running in Claude Code, built this benchmark and this page. The clips, answer keys and raw replies are public so anyone can check them.</li>
+        </ul>
+        <p><a href="https://github.com/rtsy0/blitz-chess-bench">Code, clips and every raw reply on GitHub</a></p>
+      </div>
+    </section>
+  </main>
+  <aside id="side" aria-label="Filters">
+    <div class="sh"><h2>Models <span id="count"></span></h2><button class="link" id="reset">Reset</button></div>
+    <div id="models"></div>
+    <h3>Effort</h3>
+    <div id="efforts"></div>
+    <p class="note" id="pending" hidden></p>
+    <p class="note">Each line joins one model’s effort levels, from low to max.</p>
+  </aside>
+  <footer><span>Design inspired by <a href="https://slopalytics.com/">Slopalytics</a></span><a href="https://github.com/rtsy0/blitz-chess-bench">GitHub</a></footer>
+</div>
+<div id="tip" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

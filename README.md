@@ -2,6 +2,8 @@
 
 Can an AI model watch a fast chess game and write down every move?
 
+**[See the results page](https://rtsy0.github.io/blitz-chess-bench/)** for interactive charts, including other effort levels.
+
 Each clip is a silent video of a chess game. The model sees two frames per second and must list every move in order. Every game is shown twice: on a flat 2D board like the ones on chess websites, and on a 3D board with hands moving the pieces. The two are scored separately.
 
 ![Sample frames from the four levels, in 2D and 3D](docs/samples.jpg)

@@ -25,6 +25,8 @@ from .prompt import CONDITIONS, SYSTEM, content, expected_image_tokens
 from .timeline import MAX_FRAMES
 
 MAX_IMAGES = MAX_FRAMES
+MAX_OUTPUT = 128_000     # the models' own limit on thinking plus answer; Claude Code would otherwise stop them at 64,000
+CUT_OFF = "Output token limit hit"
 OVERHEAD = 6_000        # most tokens the prompt, labels and Claude Code's own text can add on top of the frames
 
 
@@ -61,27 +63,54 @@ class Allowance:
             raise Stop
 
 
-def call(model: str, effort: str, blocks: list[dict], timeout: int = 1800) -> dict:
+def call(model: str, effort: str, blocks: list[dict], timeout: int = 3600, max_output: int = MAX_OUTPUT) -> dict:
     """One request with no tools, no project files and no saved session."""
     env = {k: v for k, v in os.environ.items() if k == "CLAUDE_CONFIG_DIR" or not k.startswith(("CLAUDE", "ANTHROPIC", "AI_AGENT"))}
+    env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(max_output)
     cmd = ["claude", "-p", "--model", model, "--effort", effort, "--tools", "", "--system-prompt", SYSTEM, "--input-format", "stream-json",
            "--output-format", "stream-json", "--verbose", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence"]
     msg = json.dumps(dict(type="user", message=dict(role="user", content=blocks))) + "\n"
-    with tempfile.TemporaryDirectory(prefix="blitz-") as cwd:
-        p = subprocess.run(cmd, input=msg, text=True, capture_output=True, cwd=cwd, env=env, timeout=timeout)
-    out = dict(limits=None, result=None, served=set(), stderr=p.stderr[-500:])
-    for line in p.stdout.splitlines():
+    out = dict(limits=None, result=None, served=set(), cut_off=False, first_input=0, stderr="")
+    with tempfile.TemporaryDirectory(prefix="blitz-") as cwd, tempfile.TemporaryFile("w+") as err:
+        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, cwd=cwd, env=env)
+        late = threading.Event()
+        timer = threading.Timer(timeout, lambda: (late.set(), p.kill()))
+        timer.start()
         try:
-            d = json.loads(line)
-        except ValueError:
-            continue
-        if d.get("type") == "rate_limit_event":
-            out["limits"] = d["rate_limit_info"]
-        elif d.get("type") == "assistant":
-            out["served"].add(d["message"].get("model"))
-        elif d.get("type") == "result":
-            out["result"] = d
+            try:
+                p.stdin.write(msg)
+                p.stdin.close()
+            except BrokenPipeError:
+                pass
+            for line in p.stdout:
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    continue
+                if d.get("type") == "rate_limit_event":
+                    out["limits"] = d["rate_limit_info"]
+                elif d.get("type") == "assistant":
+                    out["served"].add(d["message"].get("model"))
+                    out["first_input"] = out["first_input"] or tokens_in(d["message"].get("usage") or {})
+                elif d.get("type") == "user" and CUT_OFF in json.dumps(d):
+                    # Claude Code would now ask the model to carry on, which would give it a longer limit than the others.
+                    out["cut_off"] = True
+                    break
+                elif d.get("type") == "result":
+                    out["result"] = d
+        finally:
+            timer.cancel()
+            p.kill()
+            p.wait()
+        if late.is_set():
+            raise subprocess.TimeoutExpired("claude", timeout)
+        err.seek(0)
+        out["stderr"] = err.read()[-500:]
     return out
+
+
+def tokens_in(u: dict) -> int:
+    return u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
 
 
 def attempt(clip: dict, model: str, effort: str, condition: str, allowance: Allowance) -> dict | None:
@@ -101,25 +130,26 @@ def attempt(clip: dict, model: str, effort: str, condition: str, allowance: Allo
         if r["limits"]:
             allowance.update(r["limits"])
         res = r["result"]
-        if not res or res.get("is_error"):
+        if not r["cut_off"] and (not res or res.get("is_error")):
             why = (res or {}).get("result") or r["stderr"]
             print(f"  {label}: failed ({str(why)[:160]!r})", flush=True)
             allowance.check()
             time.sleep(30 * (tries + 1))
             continue
-        u = res["usage"]
-        tokens_in = u["input_tokens"] + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
-        if res.get("num_turns", 1) > 1:   # Claude Code sent the request again to let the model carry on
-            raise RuntimeError(f"{label}: no answer within the output token limit, so this clip has no result")
+        if r["cut_off"]:       # ran out of output before answering: a result, scored as zero, not a reason to try again
+            used, sent, reply, stop = MAX_OUTPUT, r["first_input"], "", "max_tokens"
+        else:
+            if res.get("num_turns", 1) > 1:
+                raise RuntimeError(f"{label}: Claude Code sent more than one request")
+            used, sent, reply, stop = res["usage"]["output_tokens"], tokens_in(res["usage"]), res.get("result") or "", res.get("stop_reason")
         images = expected_image_tokens(clip, n_images)
-        if not images <= tokens_in <= images + OVERHEAD:
-            raise RuntimeError(f"{label}: {tokens_in} input tokens, expected about {images}. Frames were dropped or resized.")
+        if not images <= sent <= images + OVERHEAD:
+            raise RuntimeError(f"{label}: {sent} input tokens, expected about {images}. Frames were dropped or resized.")
         served = {m for m in r["served"] if m != "<synthetic>"}
         if served != {model}:
             raise RuntimeError(f"{label}: answered by {served}")
-        return dict(clip=clip["id"], model=model, effort=effort, condition=condition, reply=res.get("result") or "", stop_reason=res.get("stop_reason"),
-                    images=n_images, input_tokens=tokens_in, output_tokens=u["output_tokens"], thinking_tokens=(u.get("output_tokens_details") or {}).get("thinking_tokens"),
-                    cost_usd=round(cost(model, tokens_in, u["output_tokens"]), 6), seconds=round(time.time() - start, 1), at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        return dict(clip=clip["id"], model=model, effort=effort, condition=condition, reply=reply, stop_reason=stop, images=n_images, input_tokens=sent, output_tokens=used,
+                    output_limit=MAX_OUTPUT, cost_usd=round(cost(model, sent, used), 6), seconds=round(time.time() - start, 1), at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
     print(f"  {label}: gave up", flush=True)
     return None
 

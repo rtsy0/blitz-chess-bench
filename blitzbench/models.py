@@ -13,9 +13,16 @@ MODELS = {
 }
 
 
+# Prices: https://ai.google.dev/gemini-api/docs/pricing (checked 2026-12-24).
+GEMINI = {
+    "gemini-helium": dict(name="Gemini Helium", input=1.50, output=7.50, efforts=("minimal", "low", "medium", "high", "xhigh")),
+    "gemini-4-hydrogen": dict(name="Gemini Hydrogen", input=1.50, output=7.50, efforts=("low", "medium", "high", "xhigh")),
+}
+
+
 def cost(model: str, input_tokens: int, output_tokens: int) -> float:
     """Price of one plain API call: no caching, no batch discount. Thinking tokens are part of output."""
-    m = MODELS[model]
+    m = {**MODELS, **GEMINI}[model]
     i, o = m["input"], m["output"]
     if "long" in m and input_tokens > m["long"][0]:
         i, o = m["long"][1:]
